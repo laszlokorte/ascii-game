@@ -32,10 +32,8 @@ void restore_terminal(void) {
   write(STDOUT_FILENO, buf, size);
 }
 
-static bool IsRaw = false;
 void set_raw_mode(bool enable) {
   struct termios t;
-  IsRaw = enable;
   if (enable) {
     tcgetattr(STDIN_FILENO, &oldt);
     t = oldt;
@@ -118,7 +116,15 @@ static void handle_kill(int sig) {
   restore_terminal();
   exit(0);
 }
-static void handle_suspend(int sig) { set_raw_mode(false); }
+static void handle_suspend(int sig) {
+  set_raw_mode(false);
+  // reset disposition so we don’t recurse
+  signal(SIGTSTP, SIG_DFL);
+
+  // actually stop ourselves
+  raise(SIGTSTP);
+}
+static void handle_continue(int sig) { set_raw_mode(true); }
 static void handle_winch(int sig) {
   struct winsize w;
   if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) == 0) {
@@ -154,6 +160,9 @@ int main() {
   struct sigaction sc = {0};
   sc.sa_handler = handle_suspend;
   sigaction(SIGTSTP, &sc, NULL);
+  struct sigaction sd = {0};
+  sd.sa_handler = handle_continue;
+  sigaction(SIGCONT, &sd, NULL);
 
   style.vertical = "│";
   style.horizontal = "─";
@@ -168,9 +177,6 @@ int main() {
   char name[] = "Hallo";
 
   for (;;) {
-    if (!IsRaw) {
-      set_raw_mode(true);
-    }
     render(&style, &player_pos, width, height);
     char c;
     do {
@@ -193,7 +199,7 @@ int main() {
           break;
         }
 
-        //tcflush(STDIN_FILENO, TCIFLUSH);
+        // tcflush(STDIN_FILENO, TCIFLUSH);
         if (player_pos.x < 1) {
           player_pos.x = 1;
         }
@@ -207,9 +213,9 @@ int main() {
           player_pos.y = height - 1;
         }
       } else {
-          break;
+        break;
       }
-    } while(true);
+    } while (true);
     usleep(100000);
   }
 
