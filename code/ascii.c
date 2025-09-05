@@ -102,7 +102,7 @@ void render(border_style *style, position *pos, int width, int height) {
     fprintf(stream, " ");
   }
 
-  fprintf(stream, "\x1b[H\033[4C(%dx%d)", width,
+  fprintf(stream, "\x1b[H\033[2C\x1b[30;47m(%dx%d)\x1b[0m", width,
           height); // move cursor to top-left
   fclose(stream);  // finalizes buf + size
 
@@ -216,7 +216,7 @@ int main() {
         break;
       }
     } while (true);
-    usleep(100000);
+    usleep(50000);
   }
 
 done:
