@@ -7,6 +7,7 @@
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
+#include "termcolor.h"
 
 struct termios oldt;
 
@@ -79,7 +80,7 @@ void render(border_style *style, position *pos, int width, int height) {
   for (int y = 0; y <= height; y++) {
     for (int x = 0; x <= width; x++) {
       if (x == pos->x && y == pos->y) {
-        fprintf(stream, "X");
+        fprintf(stream, "%sX%s", NREDB, CREST);
       } else if (x == 0 && y == 0) {
         fprintf(stream, "%s", style->top_left);
       } else if (x == 0 && y == height) {
